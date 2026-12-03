@@ -1,72 +1,68 @@
 # Rhythm
 
-Rhythm shows the background jobs agents leave on your machines, records what
-each run did, and tells you and your next agent session when one breaks.
-launchd keeps running the jobs; Rhythm makes them visible and predictable.
+**See what runs in the background on your Mac and what needs your attention.**
 
-[Watch the macOS companion demo](docs/rhythm-macos-demo.mp4) for the routines
-window, refresh, and the upgrade flow with sample data, and
-[removing a routine](docs/rhythm-macos-remove-demo.mp4) that runs a script.
+Rhythm is a Mac app and command-line tool for scheduled scripts, checks, and
+agent routines. Open the app to see what’s scheduled and what happened last.
+macOS’s built-in scheduler, launchd, runs your routines.
 
-```sh
-rhythm demo                      # a two-minute tour with disposable jobs
-rhythm ui                        # see local periodic jobs and Rhythm-recorded routines
-rhythm status                    # every user launchd job, attention first
-rhythm status --host devbox      # another machine over ssh
-rhythm add report --daily 08:07 -- /path/to/report   # dev.rhythm.report
-rhythm kick report --wait        # run now and see how it ended
-rhythm adopt com.example.scan    # record an existing job's runs
-rhythm remove com.example.scan   # delete a job Rhythm created or adopted
-rhythm history report            # recorded runs, newest first
-rhythm logs report               # output of the newest run
-rhythm attention --since-last-seen --as claude  # what broke since last look
-rhythm skill setup               # teach Claude Code, Codex, and OpenCode to use Rhythm
-```
+- **See what’s already there.** The app lists scheduled launchd jobs and
+  readable cron entries on your Mac.
+- **Find out why a routine failed.** For routines you create or adopt with
+  Rhythm, you get a history of when each run happened, how it ended, and what
+  it printed. Rhythm sends a desktop notification when a routine starts failing
+  or recovers.
+- **Follow work handed to agents.** When a routine launches an agent through
+  Rhythm, its run links to the session and shows any reported outcome or pull
+  requests.
 
-- [Status](docs/status.md): states, other machines, and the JSON contract.
-- [Recorded runs](docs/runs.md): the recorder, history, output, and retention.
-- [Run results](docs/results.md): let a job report a skip, a summary of its
-  run, and the problems it found.
-- [Creating and adopting jobs](docs/authoring.md): `add`, `adopt`, `remove`, `kick`.
-- [Attention and notifications](docs/attention.md): failure notifications and
-  what broke since an agent last looked.
-- [Setting agents up](docs/agents.md): the skill and session hook `rhythm skill
-  setup` installs, and what it leaves alone.
-- [Distribution](docs/distribution.md): signed installation and releases.
+[Watch the Mac app with sample routines](docs/rhythm-macos-demo.mp4).
 
-See [VISION.md](VISION.md) for scope. Real job definitions and output belong in
-private storage, outside this repository.
+## Install
 
-## Install and run
-
-Versioned releases install the CLI and native Mac app from the same signed
-packslip archive. See [distribution](docs/distribution.md).
-
-For development, install the pinned tools in `mise.toml`, then:
+Rhythm releases support Apple silicon Macs running macOS 13 or later.
+Download `install.sh` from the latest release under **Releases** on GitHub.
+If your browser saved it to Downloads, run this in Terminal.
 
 ```sh
-cargo build --locked
-target/debug/rhythm status
+sh ~/Downloads/install.sh
 ```
 
-Commands print text, or JSON with `--json`. A request that cannot run at all
-fails with `{"error":{"code":…,"message":…}}` on stderr. A host that cannot be
-read is reported inside the status response on stdout. Exit codes are `0` for
-success and `1` for any failure, including one unreachable host.
+The installer verifies the signed release, installs the CLI and the Mac app,
+and opens Rhythm. To reopen it, find **Rhythm** in `~/Applications` or run
+`rhythm ui`. If Terminal can’t find `rhythm`, follow the installer’s instruction
+to add `~/.local/bin` to your `PATH`.
+See the [installation and update guide](docs/distribution.md) for more options.
 
-## Verification
+## Run your first routine
+
+Start with `rhythm demo` for a terminal tour using temporary sample jobs, or
+schedule a small example yourself. This routine prints a message each morning.
+You can run it right away and see what Rhythm recorded.
 
 ```sh
-mise run check
-cargo test --locked
-python distribution/smoke.py --binary target/debug/rhythm --version 0.5.0
-# Optional checks that register disposable agents with the real user launchd:
-cargo test --locked --test launchd_e2e -- --ignored
-python distribution/smoke.py --binary target/debug/rhythm --version 0.5.0 --launchd
-target/debug/rhythm demo
+rhythm add hello --daily 09:00 -- /bin/echo "Hello from Rhythm"
+rhythm kick hello --wait
+rhythm history hello
+rhythm logs hello
 ```
 
-Tests use synthetic definitions, a fake `launchctl` and `ssh` at the process
-boundary, real recorder processes with temporary state, and golden files for
-terminal output. Submit reviewed changes through
-mergegate.
+Run `rhythm remove hello` when you’re done with the sample. For an existing
+user launchd job, `rhythm adopt LABEL` starts recording its future runs.
+Adoption reloads a loaded job. [Create or adopt a routine](docs/authoring.md).
+
+Open the app for an overview or run `rhythm attention` to see which jobs need a
+look. `rhythm status` lists your user launchd jobs in the terminal.
+
+## Work with your coding agent
+
+Run `rhythm skill setup` to teach Claude Code, Codex, and OpenCode how to use
+Rhythm. Claude Code and Codex can also surface new job failures at the start of
+a session. In Codex, trust the new hook with `/hooks`. [Agent setup](docs/agents.md).
+
+Ask your agent in plain language.
+
+> Set up my check script as a daily Rhythm routine. Ask me which script and time
+> to use, then run it once and show me the result and where to find its logs.
+
+For routines that launch agents in fresh worktrees, see [agent sessions](docs/sessions.md).
