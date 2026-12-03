@@ -16,7 +16,7 @@ macOS’s built-in scheduler, launchd, runs your routines.
   Rhythm, its run links to the session and shows any reported outcome or pull
   requests.
 
-[Watch the Mac app with sample routines](docs/rhythm-macos-demo.mp4).
+![Rhythm’s Mac app showing sample routines, a refresh, and the upgrade flow](docs/rhythm-macos-demo.gif)
 
 ## Install
 
